@@ -1,70 +1,34 @@
-# Getting Started with Create React App
+# Ego CRM - live demo
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+CRM of Ego, a textile business: orders and suborders, customers, kit calculator, product cart with prices by order source, payment bills, Nova Poshta delivery and waybills, global search, and customer pages (order by link, online payment, receipt upload).
 
-## Available Scripts
+- **CRM (this repo):** https://lenatardis.github.io/ego_CRM_local/
+- **ERP (linked app):** https://lenatardis.github.io/ego_ERP_local/ - repo [ego_ERP_local](https://github.com/lenatardis/ego_ERP_local)
 
-In the project directory, you can run:
+Demo logins are shown on the sign-in page. All data is fictional. Ukrainian and English.
 
-### `npm start`
+## How it works
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+The original backend was shut down, so the CRM was restored as a working demo whose backend runs inside the browser.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- **Backend in the browser.** [Mock Service Worker (MSW)](https://mswjs.io/) answers about 55 API endpoints. The app code still makes ordinary API calls to its usual paths; a service worker answers them with the real business rules (order and payment statuses, discounts, delete guards, kit pricing, delivery).
+- **Two apps, one data layer.** The CRM and the ERP are served from one origin and share orders, customers, payment bills, sources, prices and production status through `localStorage`. A bill approved in the ERP marks the order paid here; a price changed in the ERP is charged by the CRM calculator.
+- **Consistent data.** A versioned store with a generation id: when the shared data is reset, each app drops the private records that pointed at it, so nothing refers to data that no longer exists.
+- **Seed generated from code.** Demo data comes from a seeded random generator, identical in both repos (`src/mocks/shared/`, checked by `npm run check:shared`), so every visitor starts from the same data. Nova Poshta uses a snapshot of the real directory (30 cities, 1668 branches).
+- **Built for real use.** The service worker is woken up again after Chrome stops it in an idle tab, and a new deploy is picked up on the next visit instead of a stale bundle.
+- **Private sandbox per visitor.** Every change stays in the visitor's own browser; nobody can break the demo for anyone else.
+- **No running costs.** Static hosting on GitHub Pages, deployed by GitHub Actions on every push to `master`.
 
-### `npm test`
+Stack: React 18, Create React App, Redux Toolkit, React Router, MSW, i18next.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Run locally
 
-### `npm run build`
+```bash
+npm install
+npm start                # http://localhost:3000/ego_CRM_local/
+CI=false npm run build
+npm run check:shared     # shared seed identical to the ERP repo (needs it next to this one)
+npm run check:i18n       # missing English texts
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+To see the CRM and the ERP share data locally, run both under one origin with `npm run same-origin` (see `scripts/same-origin.mjs`).
