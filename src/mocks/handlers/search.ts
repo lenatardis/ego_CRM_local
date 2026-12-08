@@ -5,6 +5,7 @@ import { findSource, loadSources } from '../data/sources';
 import { loadOrderProducts } from '../data/orderProducts';
 import { findFabric, findKitTemplate, findProduct } from '../data/catalog';
 import { localizeCatalogText } from '../shared/catalog/en';
+import type { Customer, Order, OrderProduct, Source } from '../shared/types';
 
 // Global search on the main page (src/api/searchApi.js, Main/OrderSearchFilters.jsx):
 //   GET search/?query&is_order&is_fabric&is_warehouse_item&page
@@ -20,14 +21,14 @@ import { localizeCatalogText } from '../shared/catalog/en';
 const PAGE_SIZE = 26; // demo page size for lists without their own page_size (2026-11-11, at the user's request)
 
 // the catalog names are matched in English too (English version, 2026-11-18): "satin" finds сатин kits
-const normalize = (text) => {
+const normalize = (text: unknown) => {
     const raw = String(text ?? '');
     const english = localizeCatalogText(raw);
     return (english === raw ? raw : `${raw} ${english}`).toLowerCase().replace(/ё/g, 'е');
 };
-const digits = (text) => String(text ?? '').replace(/\D/g, '');
+const digits = (text: unknown) => String(text ?? '').replace(/\D/g, '');
 
-const orderText = (order, customers, sources) => {
+const orderText = (order: Order, customers: Customer[], sources: Source[]) => {
     const customer = customers.find((c) => c.id === order.customer_id);
     const source = findSource(order.source_id, sources);
     return [
@@ -36,7 +37,7 @@ const orderText = (order, customers, sources) => {
     ].flat(2).filter(Boolean).join(' ');
 };
 
-const cartText = (orderId, cart, scope) => cart
+const cartText = (orderId: number, cart: OrderProduct[], scope: 'fabric' | 'warehouse') => cart
     .filter((p) => p.order_id === orderId)
     .map((p) => {
         if (scope === 'fabric') {
@@ -52,7 +53,7 @@ const cartText = (orderId, cart, scope) => cart
 export const searchHandlers = [
     http.get(`${API}/search/`, withAuth(({ request }) => {
         const params = new URL(request.url).searchParams;
-        const flag = (key) => params.get(key) !== 'false';
+        const flag = (key: string) => params.get(key) !== 'false';
         const filter = { is_order: flag('is_order'), is_fabric: flag('is_fabric'), is_warehouse_item: flag('is_warehouse_item') };
         const words = normalize(params.get('query')).split(/\s+/).filter(Boolean);
 

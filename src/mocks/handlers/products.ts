@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { API, withAuth, withLatency, isSet, notFound } from './utils';
+import { API, withAuth, withLatency, isSet, notFound, jsonBody } from './utils';
 import { nextId } from '../db';
 import { loadOrders, nowIso } from '../data/orders';
 import {
@@ -9,6 +9,9 @@ import {
 import { findOrderProduct, loadOrderProducts, saveOrderProducts, serializeOrderProduct } from '../data/orderProducts';
 import { manufacturingOf } from '../data/production';
 import { t } from '../../i18n';
+import type { OrderProduct } from '../shared/types';
+
+type SerializedFabric = ReturnType<typeof serializeFabric>;
 
 // Catalog (read-only, from the seed shared with the ERP) and order carts, following src/api/productsApi.js:
 //   GET    products/fabric/?page&search&type&tags&order_by&is_hide_out_of_stock&is_available
@@ -24,13 +27,13 @@ import { t } from '../../i18n';
 
 const PAGE_SIZE = 26; // demo page size for lists without their own page_size (2026-11-11, at the user's request)
 
-const idList = (v) => (isSet(v) ? String(v).split(',').filter(Boolean).map(Number) : []);
-const totalPages = (count, size) => Math.max(1, Math.ceil(count / size));
-const pageSlice = (list, page, size) => {
+const idList = (v: string | null) => (isSet(v) ? String(v).split(',').filter(Boolean).map(Number) : []);
+const totalPages = (count: number, size: number) => Math.max(1, Math.ceil(count / size));
+const pageSlice = <T>(list: T[], page: string | null, size: number) => {
     const current = Math.max(1, Number(page) || 1);
     return list.slice((current - 1) * size, current * size);
 };
-const matches = (text, search) => !isSet(search) || String(text).toLowerCase().includes(String(search).trim().toLowerCase());
+const matches = (text: string, search: string | null) => !isSet(search) || String(text).toLowerCase().includes(String(search).trim().toLowerCase());
 
 // sort options of the fabric lists (FabricsSort.jsx shows `value`, sends `name` back as order_by)
 const FABRIC_ORDER_BY = [
@@ -40,14 +43,15 @@ const FABRIC_ORDER_BY = [
     { name: 'total_length', value: 'Спочатку з меншим залишком' },
     { name: '-id', value: 'Спочатку нові' },
 ];
-const fabricSorters = {
+type FabricSorter = (a: SerializedFabric, b: SerializedFabric) => number;
+const fabricSorters: Record<string, FabricSorter> = {
     name: (a, b) => a.name.localeCompare(b.name, 'uk', { numeric: true }),
     total_length: (a, b) => a.total_length - b.total_length,
     id: (a, b) => a.id - b.id,
 };
-const sortFabrics = (list, orderBy) => {
+const sortFabrics = (list: SerializedFabric[], orderBy: string | null) => {
     const desc = orderBy?.startsWith('-');
-    const sorter = fabricSorters[desc ? orderBy.slice(1) : orderBy] ?? fabricSorters.id;
+    const sorter = (orderBy !== null && fabricSorters[desc ? orderBy.slice(1) : orderBy]) || fabricSorters.id;
     const sorted = [...list].sort(sorter);
     return desc ? sorted.reverse() : sorted;
 };
@@ -114,7 +118,10 @@ export const productHandlers = [
     })),
 
     http.post(`${API}/products/order-product/`, withAuth(async ({ request }) => {
-        const { order: orderId, warehouse_item: item } = await request.json();
+        const { order: orderId, warehouse_item: item } = await jsonBody<{
+            order?: number | string;
+            warehouse_item?: { template?: number | string; type?: number | string; source?: number | string | null };
+        }>(request);
         const order = loadOrders().find((o) => String(o.id) === String(orderId));
         if (!order) return notFound();
 
@@ -123,7 +130,8 @@ export const productHandlers = [
         if (!variant) {
             return HttpResponse.json({ errors: { warehouse_item: [t('Товар не знайдено.')] } }, { status: 400, statusText: 'Bad Request' });
         }
-        const sourceId = isSet(item.source) ? Number(item.source) : order.source_id;
+        // a variant was found, so the item and its product are there
+        const sourceId = isSet(item!.source) ? Number(item!.source) : order.source_id;
         const price = priceFor('warehouse_item_type', variant.id, sourceId);
         if (price === null) {
             // StorageItem.jsx asks to add a price when it sees this key
@@ -134,11 +142,11 @@ export const productHandlers = [
         }
 
         const items = loadOrderProducts();
-        const record = {
+        const record: OrderProduct = {
             id: nextId(items),
             order_id: order.id,
             created: nowIso(),
-            warehouse_item: { product_id: product.id, type_id: variant.id, price, source_id: sourceId },
+            warehouse_item: { product_id: product!.id, type_id: variant.id, price, source_id: sourceId },
             kit: null,
         };
         items.push(record);
@@ -149,7 +157,7 @@ export const productHandlers = [
     http.delete(`${API}/products/order-product/:id/`, withAuth(({ params }) => {
         const record = findOrderProduct(params.id);
         if (!record) return notFound();
-        // the ERP is making it (data/production.js)
+        // the ERP is making it (data/production.ts)
         if (manufacturingOf(record.id)) {
             return HttpResponse.json({ detail: t('Товар у виробництві.') }, { status: 400, statusText: 'Bad Request' });
         }

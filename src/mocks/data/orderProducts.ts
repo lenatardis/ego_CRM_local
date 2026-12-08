@@ -16,20 +16,21 @@ import { getCollection, saveCollection, nextId } from '../db';
 import { SEED_ORDER_PRODUCTS } from '../shared/seed';
 import {
     componentOptions, componentPrice, findComponentTemplate, findFabric, findKitTemplate, findProduct, findVariant,
-    kitOptions, kitSizeName, kitTemplatePrice, serializeComponent, serializeFabric, sizeLabel,
+    kitOptions, kitSizeName, kitTemplatePrice, serializeComponent, serializeFabric, sizeLabel, type IdLike,
 } from './catalog';
 import { manufacturingOf } from './production';
 import { findSource } from './sources';
 import { t } from '../../i18n';
+import type { IsoDateTime, KitLine, OrderProduct } from '../shared/types';
 
-// --- seed: the carts of the shared seed orders (../shared/seed.js), whose totals the order amounts are --
+// --- seed: the carts of the shared seed orders (../shared/seed.ts), whose totals the order amounts are --
 
-export const loadOrderProducts = () => getCollection('orderProducts', SEED_ORDER_PRODUCTS);
+export const loadOrderProducts = (): OrderProduct[] => getCollection('orderProducts', SEED_ORDER_PRODUCTS);
 export const saveOrderProducts = () => saveCollection('orderProducts');
 
-export const findOrderProduct = (id) => loadOrderProducts().find((p) => String(p.id) === String(id)) || null;
+export const findOrderProduct = (id: IdLike): OrderProduct | null => loadOrderProducts().find((p) => String(p.id) === String(id)) || null;
 
-export const itemCountsOf = (orderId, items = loadOrderProducts()) => {
+export const itemCountsOf = (orderId: number, items: OrderProduct[] = loadOrderProducts()) => {
     const own = items.filter((p) => p.order_id === orderId);
     return {
         warehouse_item_count: own.filter((p) => p.warehouse_item).length,
@@ -38,7 +39,7 @@ export const itemCountsOf = (orderId, items = loadOrderProducts()) => {
 };
 
 /** Copies an order's products to another order (duplicate order). */
-export const copyOrderProducts = (fromOrderId, toOrderId, created) => {
+export const copyOrderProducts = (fromOrderId: number, toOrderId: number, created: IsoDateTime) => {
     const items = loadOrderProducts();
     items.filter((p) => p.order_id === fromOrderId).forEach((p) => {
         items.push({ ...structuredClone(p), id: nextId(items), order_id: toOrderId, created });
@@ -47,7 +48,7 @@ export const copyOrderProducts = (fromOrderId, toOrderId, created) => {
 };
 
 /** Drops the products of removed orders. */
-export const deleteOrderProductsOf = (orderIds) => {
+export const deleteOrderProductsOf = (orderIds: Set<number>) => {
     const items = loadOrderProducts();
     items.splice(0, items.length, ...items.filter((p) => !orderIds.has(p.order_id)));
     saveOrderProducts();
@@ -55,16 +56,16 @@ export const deleteOrderProductsOf = (orderIds) => {
 
 // --- kit pricing -----------------------------------------------------------------------------
 
-const optionSum = (options, ids) => options.filter((o) => ids.includes(o.id)).reduce((s, o) => s + (o.price ?? 0), 0);
+const optionSum = (options: { id: number; price: number }[], ids: number[]) => options.filter((o) => ids.includes(o.id)).reduce((s, o) => s + (o.price ?? 0), 0);
 
 /**
  * Price of a kit for an order source, as the calculator shows it (Calculator.jsx displayPrice): the template's
  * price, or the sum of its components once it is split; plus added components and all chosen options.
  * Returns { price } or { error } when something has no price in the pricelists.
  */
-export const computeKitPrice = (kit, sourceId) => {
-    const missing = [];
-    const priceOf = (value, name) => {
+export const computeKitPrice = (kit: KitLine, sourceId: IdLike): { price: number; error?: undefined } | { price?: undefined; error: string } => {
+    const missing: string[] = [];
+    const priceOf = (value: number | null, name: string) => {
         if (value === null || value === undefined) missing.push(name);
         return value ?? 0;
     };
@@ -89,12 +90,12 @@ export const computeKitPrice = (kit, sourceId) => {
 
 // --- response shapes -------------------------------------------------------------------------
 
-// the source a line was priced for ("Ціну було взято зі списку ..."): live, a deleted one included (./sources.js)
-const sourceRef = (id) => findSource(id);
+// the source a line was priced for ("Ціну було взято зі списку ..."): live, a deleted one included (./sources.ts)
+const sourceRef = (id: number | null) => findSource(id);
 
 /** A cart line as GET products/order-product/ returns it (Common/ProductItem/ProductItem.jsx). */
-export const serializeOrderProduct = (p) => {
-    // `manufacturing`: the ERP's production of this line, if any (./production.js)
+export const serializeOrderProduct = (p: OrderProduct) => {
+    // `manufacturing`: the ERP's production of this line, if any (./production.ts)
     const base = { id: p.id, order: p.order_id, created: p.created, warehouse_item: null, kit: null, manufacturing: manufacturingOf(p.id) };
 
     if (p.warehouse_item) {
@@ -140,7 +141,7 @@ export const serializeOrderProduct = (p) => {
 };
 
 /** A saved kit as the calculator edit view reads it (createProduct(order_product_id) -> kit[0]). */
-export const serializeKitForEdit = (p, sourceId) => {
+export const serializeKitForEdit = (p: OrderProduct & { kit: KitLine }, sourceId: IdLike) => {
     const { kit } = p;
     const template = findKitTemplate(kit.kit_template_id);
     const fabric = findFabric(kit.fabric_id);
@@ -155,7 +156,8 @@ export const serializeKitForEdit = (p, sourceId) => {
         template_size: { id: template?.id ?? null },
         fabric: fabric ? serializeFabric(fabric) : null,
         additional_fabric_consumption_count: kit.additional_fabric_consumption_count ?? 0,
-        components: kit.components.map((c) => serializeComponent(findComponentTemplate(c.component_template_id), sourceId, {
+        // a saved kit's components exist in the catalog seed
+        components: kit.components.map((c) => serializeComponent(findComponentTemplate(c.component_template_id)!, sourceId, {
             selectedOptionIds: c.option ?? [],
             extra: {
                 is_custom: !!c.is_custom,

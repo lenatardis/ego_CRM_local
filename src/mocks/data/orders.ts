@@ -15,33 +15,36 @@ import {
 } from '../shared/seed';
 import { APP_BASE_URL } from '../appBaseUrl';
 import { t } from '../../i18n';
+import type { Customer, Order, OrderProduct, PaymentBill } from '../shared/types';
 
-export const loadOrders = () => getSharedCollection('orders', SEED_ORDERS);
-export const saveOrders = (orders) => saveSharedCollection('orders', orders);
-export const loadCustomers = () => getSharedCollection('customers', SEED_CUSTOMERS);
-export const saveCustomers = (customers) => saveSharedCollection('customers', customers);
-export const loadPaymentBills = () => getSharedCollection('paymentBills', SEED_PAYMENT_BILLS);
-export const savePaymentBills = (bills) => saveSharedCollection('paymentBills', bills);
+export const loadOrders = (): Order[] => getSharedCollection('orders', SEED_ORDERS);
+export const saveOrders = (orders: Order[]) => saveSharedCollection('orders', orders);
+export const loadCustomers = (): Customer[] => getSharedCollection('customers', SEED_CUSTOMERS);
+export const saveCustomers = (customers: Customer[]) => saveSharedCollection('customers', customers);
+export const loadPaymentBills = (): PaymentBill[] => getSharedCollection('paymentBills', SEED_PAYMENT_BILLS);
+export const savePaymentBills = (bills: PaymentBill[]) => saveSharedCollection('paymentBills', bills);
 
 export const nowIso = () => toIso(new Date());
 
-// order sources are owned by the ERP and read live from the shared store: ./sources.js
+// order sources are owned by the ERP and read live from the shared store: ./sources.ts
 
-const findManager = (id) => SEED_MANAGERS.find((m) => String(m.id) === String(id)) || null;
+const findManager = (id: number | null) => SEED_MANAGERS.find((m) => String(m.id) === String(id)) || null;
 
 // --- recent views ("history" tab), CRM-private: { [managerId]: [orderId, newest first] } -------
+
+type RecentViews = Record<string, number[]>;
 
 const RECENT_VIEWS_LIMIT = 10;
 
 // a fresh demo already has some history: each manager's newest orders
-const seedRecentViews = () => Object.fromEntries(SEED_MANAGERS.map((m) => [
+const seedRecentViews = (): RecentViews => Object.fromEntries(SEED_MANAGERS.map((m) => [
     m.id,
     SEED_ORDERS.filter((o) => o.manager_id === m.id).slice(-6).reverse().map((o) => o.id),
 ]));
 
-export const getRecentViewIds = (managerId) => getCollection('recentViews', seedRecentViews())[managerId] ?? [];
+export const getRecentViewIds = (managerId: number | string): number[] => getCollection('recentViews', seedRecentViews())[managerId] ?? [];
 
-export const addRecentView = (managerId, orderId) => {
+export const addRecentView = (managerId: number, orderId: number) => {
     const views = getCollection('recentViews', seedRecentViews());
     const ids = (views[managerId] ?? []).filter((id) => id !== orderId);
     views[managerId] = [orderId, ...ids].slice(0, RECENT_VIEWS_LIMIT);
@@ -51,29 +54,32 @@ export const addRecentView = (managerId, orderId) => {
 // --- response shapes -------------------------------------------------------------------------
 
 /** Newest created first (ids break ties), as the order lists show them. */
-export const byNewest = (a, b) => b.created.localeCompare(a.created) || b.id - a.id;
+export const byNewest = (a: Order, b: Order) => b.created.localeCompare(a.created) || b.id - a.id;
 
-const toNumber = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+const toNumber = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
 /** Decimal fields come back as strings with two decimals, as DRF serializes them. */
-export const toMoney = (v) => (toNumber(v) === null || Number.isNaN(toNumber(v)) ? null : money(toNumber(v)));
+export const toMoney = (v: unknown): string | null => {
+    const n = toNumber(v);
+    return n === null || Number.isNaN(n) ? null : money(n);
+};
 
-const alreadyPaid = (orderId, bills) => money(
+const alreadyPaid = (orderId: number, bills: PaymentBill[]) => money(
     bills
         .filter((b) => b.order_id === orderId && b.status === 'PAID')
         .reduce((sum, b) => sum + Number(b.prepayment_amount), 0),
 );
 
-export const serializePayment = (order, bills = loadPaymentBills()) =>
+export const serializePayment = (order: Order, bills: PaymentBill[] = loadPaymentBills()) =>
     order.payment ? { ...order.payment, already_paid_amount: alreadyPaid(order.id, bills) } : null;
 
 /**
  * The order's link for the customer ("Посилання на замовлення"): the client status page `/orders/?order=<hash>`
  * (ClientPage.jsx); for a logged-in manager App.jsx turns the same link into the staff order page.
  */
-export const clientUrl = (order) => `${window.location.origin}${process.env.PUBLIC_URL}/orders/?order=${order.order_hash}`;
+export const clientUrl = (order: Order) => `${window.location.origin}${APP_BASE_URL}orders/?order=${order.order_hash}`;
 
 /** A payment bill as the bill endpoints and the client status page return it (amounts as numbers: Bill.jsx adds them). */
-export const serializeBill = (bill, order) => ({
+export const serializeBill = (bill: PaymentBill, order: Order | null | undefined) => ({
     id: bill.id,
     payment: order?.payment?.id ?? null,
     order: bill.order_id,
@@ -90,16 +96,25 @@ export const serializeBill = (bill, order) => ({
 });
 
 /** An order is paid once all its bills are paid and they cover its total (the seed's rule for PAID). */
-export const updatePaidStatus = (order, bills) => {
+// callers check that the order has a payment
+export const updatePaidStatus = (order: Order, bills: PaymentBill[]) => {
     const own = bills.filter((b) => b.order_id === order.id);
     const paid = own.filter((b) => b.status === 'PAID').reduce((sum, b) => sum + Number(b.prepayment_amount), 0);
-    if (own.length && own.every((b) => b.status === 'PAID') && paid >= Number(order.payment.final_amount)) {
-        order.payment.status = 'PAID';
+    if (own.length && own.every((b) => b.status === 'PAID') && paid >= Number(order.payment!.final_amount)) {
+        order.payment!.status = 'PAID';
     }
 };
 
 /** An order as GET orders/, GET orders/:id/ and POST orders/ return it. */
-export const serializeOrder = (order, ctx = {}) => {
+/** Collections already read for a batch of orders (each is re-read when missing). */
+interface SerializeContext {
+    orders?: Order[];
+    customers?: Customer[];
+    bills?: PaymentBill[];
+    products?: OrderProduct[];
+}
+
+export const serializeOrder = (order: Order, ctx: SerializeContext = {}) => {
     const orders = ctx.orders ?? loadOrders();
     const customers = ctx.customers ?? loadCustomers();
     const bills = ctx.bills ?? loadPaymentBills();
@@ -135,7 +150,7 @@ export const serializeOrder = (order, ctx = {}) => {
 };
 
 /** Serializes several orders, reading the shared collections once. */
-export const serializeOrders = (list, orders = loadOrders()) => {
+export const serializeOrders = (list: Order[], orders: Order[] = loadOrders()) => {
     const ctx = { orders, customers: loadCustomers(), bills: loadPaymentBills(), products: loadOrderProducts() };
     return list.map((o) => serializeOrder(o, ctx));
 };
@@ -145,7 +160,7 @@ export const serializeOrders = (list, orders = loadOrders()) => {
 const randomHash = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
 
 /** A new order record in the shared shape; customer and payment are attached later by their own upserts. */
-export const makeOrder = (orders, fields) => {
+export const makeOrder = (orders: Order[], fields: Partial<Order>): Order => {
     const now = nowIso();
     return {
         id: nextId(orders),
@@ -166,7 +181,7 @@ export const makeOrder = (orders, fields) => {
     };
 };
 
-export const nextPaymentId = (orders) => orders.reduce((max, o) => Math.max(max, o.payment?.id ?? 0), 0) + 1;
+export const nextPaymentId = (orders: Order[]) => orders.reduce((max, o) => Math.max(max, o.payment?.id ?? 0), 0) + 1;
 
 /**
  * Why an order can't be deleted, or '' when it can (null: no such order). The ERP keeps records that point at CRM
@@ -174,7 +189,7 @@ export const nextPaymentId = (orders) => orders.reduce((max, o) => Math.max(max,
  * suborders (a linked Privat payment, an approved receipt, an online payment) – or production – an ERP manufacturing
  * order for it – makes it undeletable; neither app has a "cancelled" order, so such an order is finished, not erased.
  */
-export const deleteBlocker = (orderId, orders = loadOrders(), bills = loadPaymentBills()) => {
+export const deleteBlocker = (orderId: number, orders: Order[] = loadOrders(), bills: PaymentBill[] = loadPaymentBills()): string | null => {
     if (!orders.some((o) => o.id === orderId)) return null;
     const ids = new Set(orders.filter((o) => o.id === orderId || o.general_order_id === orderId).map((o) => o.id));
     if (bills.some((b) => ids.has(b.order_id) && b.status === 'PAID')) return t('По замовленню вже є оплата.');
@@ -186,7 +201,7 @@ export const deleteBlocker = (orderId, orders = loadOrders(), bills = loadPaymen
  * Drops an order, its suborders and their payment bills from the shared store, and the CRM-private records
  * keyed by them (new ids are max + 1, so a later order may get a deleted order's id).
  */
-export const deleteOrderCascade = async (orderId) => {
+export const deleteOrderCascade = async (orderId: number) => {
     const orders = loadOrders();
     const removed = new Set(orders.filter((o) => o.id === orderId || o.general_order_id === orderId).map((o) => o.id));
     saveOrders(orders.filter((o) => !removed.has(o.id)));

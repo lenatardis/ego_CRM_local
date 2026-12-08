@@ -17,5 +17,5 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src/mocks/shared", "src/mocks/appBaseUrl.d.ts"]
+  "include": ["src/mocks"]
 }

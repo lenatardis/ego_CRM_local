@@ -1,11 +1,18 @@
 import { http, HttpResponse } from 'msw';
-import { API, withAuth, isSet, notFound } from './utils';
+import { API, withAuth, isSet, notFound, jsonBody } from './utils';
 import { loadCustomers, loadOrders, loadPaymentBills, nowIso } from '../data/orders';
 import {
     applyItemFields, emptyItem, estimateDeliveryPrice, findNpItem, loadDirectory, loadNpItems, newTtn, nextNpItemId, saveNpItems,
-    searchCities, searchWarehouses, serializeNpItem, waybillErrors, waybillHtml, waybillSnapshot,
+    searchCities, searchWarehouses, serializeNpItem, waybillErrors, waybillHtml, waybillSnapshot, type NpItem, type NpItemBody,
 } from '../data/novaPoshta';
 import { t } from '../../i18n';
+import type { Order } from '../shared/types';
+
+interface OrderGroup {
+    order: Order;
+    /** The order and its suborders. */
+    all: Order[];
+}
 
 // Nova Poshta delivery (src/api/novaPoshtaApi.js; DeliveryNP*, OrderCreate, Products, OrderStatus, Parser):
 //   GET    delivery/nova_poshta/item/?order_id=        -> [item], or 404 { detail } when the order has none yet
@@ -19,23 +26,23 @@ import { t } from '../../i18n';
 //   GET    delivery/nova_poshta/location/warehouse/?city_ref&find_by_string -> { warehouses: [...] }
 // Ukrposhta pages have no API of their own (city lookups reuse location/city/; the original page never saves).
 
-const badRequest = (errors) => HttpResponse.json({ errors }, { status: 400, statusText: 'Bad Request' });
+const badRequest = (errors: Record<string, string[]>) => HttpResponse.json({ errors }, { status: 400, statusText: 'Bad Request' });
 
 /** The order and its suborders: their totals make the declared value, their paid bills what's left to pay. */
-const orderGroup = (orderId) => {
+const orderGroup = (orderId: unknown): OrderGroup | null => {
     const orders = loadOrders();
     const order = orders.find((o) => String(o.id) === String(orderId));
     if (!order) return null;
     return { order, all: [order, ...orders.filter((o) => o.general_order_id === order.id)] };
 };
 
-const respond = (item, status = 200) => {
+const respond = (item: NpItem, status = 200) => {
     const group = orderGroup(item.order_id);
     const orderIds = group ? group.all.map((o) => o.id) : [item.order_id];
     return HttpResponse.json(serializeNpItem(item, { bills: loadPaymentBills(), orderIds }), { status });
 };
 
-const replaceItem = (item) => {
+const replaceItem = (item: NpItem) => {
     const items = loadNpItems();
     const index = items.findIndex((i) => i.id === item.id);
     if (index === -1) items.push(item);
@@ -44,7 +51,7 @@ const replaceItem = (item) => {
 };
 
 /** A new item starts with the order's customer as the receiver and the order total as the declared value. */
-const newItemFor = (group) => {
+const newItemFor = (group: OrderGroup) => {
     const customer = loadCustomers().find((c) => c.id === group.order.customer_id);
     const item = emptyItem(nextNpItemId(), group.order.id, nowIso());
     if (customer) {
@@ -60,7 +67,7 @@ const today = () => nowIso().slice(0, 10);
 
 // Demo build (at the user's request): a delivered order's delivery is final – its fields and waybill can't change
 // (the page locks them too). Creating the empty record of a delivered order without one stays possible.
-const isDeliveredOrder = (orderId) => orderGroup(orderId)?.order.status === 'DELIVERED';
+const isDeliveredOrder = (orderId: number) => orderGroup(orderId)?.order.status === 'DELIVERED';
 const deliveredRefusal = () => HttpResponse.json({ detail: t('Замовлення доставлено і не підлягає редагуванню') },
     { status: 400, statusText: 'Bad Request' });
 
@@ -77,7 +84,7 @@ export const deliveryHandlers = [
 
     http.post(`${API}/delivery/nova_poshta/item/`, withAuth(async ({ request }) => {
         await loadDirectory();
-        const { order_id, ...fields } = await request.json();
+        const { order_id, ...fields } = await jsonBody<{ order_id?: number | string } & NpItemBody>(request);
         const group = orderGroup(order_id);
         if (!group) return notFound();
 
@@ -97,7 +104,7 @@ export const deliveryHandlers = [
 
     http.post(`${API}/delivery/nova_poshta/waybill/`, withAuth(async ({ request }) => {
         await loadDirectory();
-        const { nova_poshta_id } = await request.json();
+        const { nova_poshta_id } = await jsonBody<{ nova_poshta_id?: number | string }>(request);
         const item = findNpItem((i) => String(i.id) === String(nova_poshta_id));
         if (!item) return notFound();
         if (isDeliveredOrder(item.order_id)) return deliveredRefusal();
@@ -116,7 +123,7 @@ export const deliveryHandlers = [
 
     http.post(`${API}/delivery/nova_poshta/waybill/update/`, withAuth(async ({ request }) => {
         await loadDirectory();
-        const { nova_poshta_id } = await request.json();
+        const { nova_poshta_id } = await jsonBody<{ nova_poshta_id?: number | string }>(request);
         const item = findNpItem((i) => String(i.id) === String(nova_poshta_id));
         if (!item) return notFound();
         if (isDeliveredOrder(item.order_id)) return deliveredRefusal();
@@ -157,7 +164,7 @@ export const deliveryHandlers = [
     http.get(`${API}/delivery/nova_poshta/location/city/`, withAuth(async ({ request }) => {
         await loadDirectory();
         const query = new URL(request.url).searchParams.get('city');
-        return HttpResponse.json({ cities: isSet(query) ? searchCities(query) : [] });
+        return HttpResponse.json({ cities: isSet(query) ? searchCities(query!) : [] });
     })),
 
     http.get(`${API}/delivery/nova_poshta/location/warehouse/`, withAuth(async ({ request }) => {

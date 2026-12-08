@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { API, withLatency } from './utils';
+import { API, withLatency, jsonBody } from './utils';
 import { CALL_REASONS, COMPANY, PAYMENT_DETAILS, WORK_SCHEDULE, addCallOrder } from '../data/general';
 import { nowIso } from '../data/orders';
 import { t } from '../../i18n';
@@ -23,8 +23,8 @@ export const generalHandlers = [
     http.get(`${API}/general/payment_details/`, withLatency(() => HttpResponse.json([{ ...PAYMENT_DETAILS, purpose_of_payment: t(PAYMENT_DETAILS.purpose_of_payment), recipient: t(PAYMENT_DETAILS.recipient) }]))),
 
     http.post(`${API}/general/call_order/`, withLatency(async ({ request }) => {
-        const { name, phone, reason } = await request.json();
-        const errors = {};
+        const { name, phone, reason } = await jsonBody<{ name?: string; phone?: string; reason?: unknown }>(request);
+        const errors: Record<string, string[]> = {};
         if (!String(name ?? '').trim()) errors.name = [t('Це поле обов\'язкове.')];
         if (!PHONE.test(String(phone ?? ''))) errors.phone = [t('Введіть номер у форматі +380XXXXXXXXX.')];
         const reasons = Array.isArray(reason) ? reason.map(Number) : [];
@@ -34,7 +34,8 @@ export const generalHandlers = [
         if (Object.keys(errors).length) {
             return HttpResponse.json({ errors }, { status: 400, statusText: 'Bad Request' });
         }
-        const record = addCallOrder({ name: name.trim(), phone, reason: reasons }, nowIso());
+        // validated above: name and phone are set
+        const record = addCallOrder({ name: name!.trim(), phone: phone!, reason: reasons }, nowIso());
         return HttpResponse.json(record, { status: 201 });
     })),
 ];

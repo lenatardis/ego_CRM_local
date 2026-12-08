@@ -3,7 +3,7 @@
 //   node scripts/check-i18n.mjs                  – t('…') keys in src/ that en.js lacks (exit 1 if any)
 //   node scripts/check-i18n.mjs --untranslated   – also: per file, lines with Ukrainian text outside t('…')
 // Keys are plain string literals: t('…') / t("…"), also in the mocks (messages they send); --untranslated skips
-// src/mocks (seed data is translated by src/mocks/shared/catalog/en.js) and the dictionary itself.
+// src/mocks (seed data is translated by src/mocks/shared/catalog/en.ts) and the dictionary itself.
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {join, relative, dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';

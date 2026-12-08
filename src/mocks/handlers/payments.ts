@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { API, withAuth, notFound } from './utils';
+import { API, withAuth, notFound, jsonBody } from './utils';
 import {
     loadOrders, loadPaymentBills, nextPaymentId, nowIso, saveOrders, savePaymentBills, serializeBill, serializePayment,
     toMoney, updatePaidStatus,
@@ -7,6 +7,7 @@ import {
 import { nextId } from '../db';
 import { toIso } from '../shared/seed';
 import { t } from '../../i18n';
+import type { Order, OrderPayment, PaymentBill } from '../shared/types';
 
 // POST payments/ { order_id, ...fields } (src/api/paymentApi.js updatePayment) – an upsert of the order's
 // payment, which is embedded in the shared order record. OrderWrapper.jsx creates it for a new order with
@@ -24,14 +25,18 @@ import { t } from '../../i18n';
 //   POST   receipt/approved/ (multipart: payment = bill id, is_approved)        -> the bill
 // Bill amounts go out as numbers: Bill.jsx adds them to the available sum.
 
-const MONEY_FIELDS = ['amount', 'final_amount', 'post_paid_amount'];
-const OTHER_FIELDS = ['status', 'type', 'discount_type', 'discount_amount', 'receipt_url'];
+const MONEY_FIELDS = ['amount', 'final_amount', 'post_paid_amount'] as const;
+const OTHER_FIELDS = ['status', 'type', 'discount_type', 'discount_amount', 'receipt_url'] as const;
 
-const BILL_FIELDS = ['type', 'method', 'status', 'comment'];
+const BILL_FIELDS = ['type', 'method', 'status', 'comment'] as const;
 
-const badRequest = (errors) => HttpResponse.json(errors, { status: 400, statusText: 'Bad Request' });
+// stored as sent: the page sends the values the original backend accepted
+type PaymentBody = { order_id?: number | string } & { [K in keyof OrderPayment]?: any };
+type BillBody = { payment?: number | string } & { [K in keyof PaymentBill]?: any };
 
-const findOrderByPaymentId = (orders, paymentId) =>
+const badRequest = (errors: Record<string, unknown>) => HttpResponse.json(errors, { status: 400, statusText: 'Bad Request' });
+
+const findOrderByPaymentId = (orders: Order[], paymentId: unknown) =>
     orders.find((o) => o.payment && String(o.payment.id) === String(paymentId));
 
 export const paymentHandlers = [
@@ -42,12 +47,12 @@ export const paymentHandlers = [
     })),
 
     http.post(`${API}/payments/`, withAuth(async ({ request }) => {
-        const { order_id, ...body } = await request.json();
+        const { order_id, ...body } = await jsonBody<PaymentBody>(request);
         const orders = loadOrders();
         const order = orders.find((o) => String(o.id) === String(order_id));
         if (!order) return notFound();
 
-        order.payment ??= {
+        const payment = order.payment ??= {
             id: nextPaymentId(orders),
             status: 'NONE',
             type: null,
@@ -59,10 +64,10 @@ export const paymentHandlers = [
             receipt_url: null,
         };
         MONEY_FIELDS.filter((key) => key in body).forEach((key) => {
-            order.payment[key] = toMoney(body[key]);
+            payment[key] = toMoney(body[key]);
         });
         OTHER_FIELDS.filter((key) => key in body).forEach((key) => {
-            order.payment[key] = key === 'discount_amount' ? Number(body[key]) || 0 : body[key];
+            Object.assign(payment, { [key]: key === 'discount_amount' ? Number(body[key]) || 0 : body[key] });
         });
         order.modified = nowIso();
         saveOrders(orders);
@@ -78,13 +83,13 @@ export const paymentHandlers = [
     })),
 
     http.post(`${API}/payments_types/payment_bill/`, withAuth(async ({ request }) => {
-        const body = await request.json();
+        const body = await jsonBody<BillBody>(request);
         const order = findOrderByPaymentId(loadOrders(), body.payment);
         if (!order) return badRequest({ payment: [`Invalid pk "${body.payment}" - object does not exist.`] });
 
         const bills = loadPaymentBills();
         // a new bill waits for the manager to pick its type, amount and date
-        const bill = {
+        const bill: PaymentBill = {
             id: nextId(bills),
             order_id: order.id,
             type: null,
@@ -107,13 +112,13 @@ export const paymentHandlers = [
     })),
 
     http.patch(`${API}/payments_types/payment_bill/:id/`, withAuth(async ({ request, params }) => {
-        const body = await request.json();
+        const body = await jsonBody<BillBody>(request);
         const bills = loadPaymentBills();
         const bill = bills.find((b) => String(b.id) === params.id);
         if (!bill) return notFound();
 
         BILL_FIELDS.filter((key) => key in body).forEach((key) => {
-            bill[key] = body[key];
+            Object.assign(bill, { [key]: body[key] });
         });
         if ('prepayment_amount' in body) bill.prepayment_amount = toMoney(body.prepayment_amount);
         if ('prepayment_datetime' in body) {

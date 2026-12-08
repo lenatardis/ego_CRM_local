@@ -17,21 +17,21 @@ const SHARED_DATA_VERSION = 5;
 
 // localStorage can be unavailable (blocked storage, some private modes): fall back to memory only.
 const storage = {
-    get(key) {
+    get(key: string): string | null {
         try {
             return localStorage.getItem(key);
         } catch {
             return null;
         }
     },
-    set(key, value) {
+    set(key: string, value: string): void {
         try {
             localStorage.setItem(key, value);
         } catch (error) {
             console.warn('[demo db] Could not persist demo data:', error);
         }
     },
-    removeAll(prefix) {
+    removeAll(prefix: string): void {
         try {
             Object.keys(localStorage)
                 .filter((key) => key.startsWith(prefix))
@@ -42,15 +42,16 @@ const storage = {
     },
 };
 
-const readJson = (key) => {
+const readJson = <T>(key: string): T | null => {
     try {
-        return JSON.parse(storage.get(key));
+        const raw = storage.get(key);
+        return raw === null ? null : JSON.parse(raw);
     } catch {
         return null;
     }
 };
 
-const ensureVersion = (prefix, version) => {
+const ensureVersion = (prefix: string, version: number): void => {
     const key = `${prefix}version`;
     if (storage.get(key) !== String(version)) {
         storage.removeAll(prefix);
@@ -63,18 +64,20 @@ const ensureVersion = (prefix, version) => {
 const PREFIX = 'ego-demo:crm:';
 ensureVersion(PREFIX, DATA_VERSION);
 
-const cache = {};
+// collection name -> its live state (whatever shape that collection has)
+const cache: Record<string, unknown> = {};
 
 /** Returns the live collection: stored state if this browser has one, otherwise a fresh copy of the seed. */
-export const getCollection = (name, seed) => {
+export const getCollection = <T>(name: string, seed: T): T => {
     if (!(name in cache)) {
-        cache[name] = readJson(PREFIX + name) ?? structuredClone(seed);
+        cache[name] = readJson<T>(PREFIX + name) ?? structuredClone(seed);
     }
-    return cache[name];
+    // set above from this collection's own seed type: the name always stands for the same collection
+    return cache[name] as T;
 };
 
 /** Persists a collection after a handler has changed it. */
-export const saveCollection = (name) => {
+export const saveCollection = (name: string): void => {
     if (name in cache) {
         storage.set(PREFIX + name, JSON.stringify(cache[name]));
     }
@@ -103,20 +106,20 @@ if (builtOn && sharedGeneration && builtOn !== sharedGeneration) {
 if (sharedGeneration) storage.set(BUILT_ON_KEY, sharedGeneration);
 
 /** A fresh copy of a shared collection (stored state, otherwise the seed); change it, then saveSharedCollection. */
-export const getSharedCollection = (name, seed) => readJson(SHARED_PREFIX + name) ?? structuredClone(seed);
+export const getSharedCollection = <T>(name: string, seed: T): T => readJson<T>(SHARED_PREFIX + name) ?? structuredClone(seed);
 
 /** Persists a shared collection after a handler has changed it. */
-export const saveSharedCollection = (name, items) => {
+export const saveSharedCollection = <T>(name: string, items: T): void => {
     storage.set(SHARED_PREFIX + name, JSON.stringify(items));
 };
 
 // --- helpers ---------------------------------------------------------------------------------
 
 /** Next free numeric id in a collection of records. */
-export const nextId = (items) => items.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
+export const nextId = (items: readonly { id: number | string | null }[]): number => items.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
 
 /** Drops all CRM-private changes made in this browser (shared data is left to both apps). */
-export const resetDemoData = () => {
+export const resetDemoData = (): void => {
     storage.removeAll(PREFIX);
     storage.set(`${PREFIX}version`, String(DATA_VERSION));
     Object.keys(cache).forEach((name) => delete cache[name]);

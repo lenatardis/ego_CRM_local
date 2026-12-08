@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { API, withAuth, isSet, notFound } from './utils';
+import { API, withAuth, isSet, notFound, jsonBody } from './utils';
 import { nextId } from '../db';
 import { loadOrders, nowIso } from '../data/orders';
 import {
@@ -12,6 +12,37 @@ import {
 } from '../data/orderProducts';
 import { manufacturingOf } from '../data/production';
 import { t } from '../../i18n';
+import type { KitComponentLine, KitLine, OrderProduct } from '../shared/types';
+
+/** A component as the calculator sends it: a template id (`component_template_id` or `id`) and what was chosen. */
+interface ComponentBody {
+    id?: number | string;
+    component_template_id?: number | string;
+    /** PATCH: the size the component had before it was swapped for another. */
+    original_size_id?: number | string;
+    option?: number[];
+    comment?: string | null;
+    custom_size?: string | null;
+    mono_fabric_type?: string | null;
+    kit_template_id?: number;
+}
+
+/** POST calculator/kit/ and PATCH calculator/kit/:id/ (Calculator.jsx calcSave); sizes in cm. */
+interface KitBody {
+    order_id?: number | string;
+    fabric_id?: number | string;
+    new_fabric?: number | string;
+    is_split?: boolean;
+    comment?: string | null;
+    custom_size?: string | null;
+    option?: number[];
+    additional_fabric_consumption_count?: number | string;
+    template_components?: ComponentBody[];
+    component?: ComponentBody[];
+    additional_components?: ComponentBody[];
+}
+
+type KitRecord = OrderProduct & { kit: KitLine };
 
 // Kit calculator (src/api/calculatorApi.js, components/AuthorizedPage/Calculator/):
 //   GET    calculator/kit/templates/size/[?order_product_id]
@@ -26,21 +57,21 @@ import { t } from '../../i18n';
 //   PATCH  calculator/kit/:id/        -> { order_product_id, kit_id, price }
 //   POST   calculator/kit/split/ { kit_template_id | kit_id, source_id } -> [{ id, components: [size variants] }]
 //   DELETE calculator/kit/components/:id/?kit_id= -> { kit: [kit] }
-// Prices follow the order's source (data/catalog.js priceFor). Fabric consumption is sent in cm and
+// Prices follow the order's source (data/catalog.ts priceFor). Fabric consumption is sent in cm and
 // returned in m (Calculator.jsx shows Math.round(count * 100) cm).
 
 const PAGE_SIZE = 26; // demo page size for lists without their own page_size (2026-11-11, at the user's request)
 
-const idList = (v) => (isSet(v) ? String(v).split(',').filter(Boolean).map(Number) : []);
-const badRequest = (body) => HttpResponse.json(body, { status: 400, statusText: 'Bad Request' });
-const findOrder = (id) => loadOrders().find((o) => String(o.id) === String(id)) || null;
-const findKitRecord = (id) => {
+const idList = (v: string | null) => (isSet(v) ? String(v).split(',').filter(Boolean).map(Number) : []);
+const badRequest = (body: Record<string, unknown>) => HttpResponse.json(body, { status: 400, statusText: 'Bad Request' });
+const findOrder = (id: unknown) => loadOrders().find((o) => String(o.id) === String(id)) || null;
+const findKitRecord = (id: string | number | null | undefined): KitRecord | null => {
     const record = findOrderProduct(id);
     return record?.kit ? record : null;
 };
-const cmToM = (v) => Math.round(Number(v) || 0) / 100;
+const cmToM = (v: unknown) => Math.round(Number(v) || 0) / 100;
 
-const toComponent = (c, isCustom, previous = null) => ({
+const toComponent = (c: ComponentBody, isCustom: boolean, previous: KitComponentLine | null = null): KitComponentLine => ({
     component_template_id: Number(c.component_template_id ?? c.id),
     option: Array.isArray(c.option) ? c.option : previous?.option ?? [],
     comment: c.comment !== undefined ? c.comment || null : previous?.comment ?? null,
@@ -49,10 +80,10 @@ const toComponent = (c, isCustom, previous = null) => ({
     is_custom: isCustom,
 });
 
-// a kit the ERP is already making can't be changed (data/production.js); Calculator.jsx shows `errors.detail`
+// a kit the ERP is already making can't be changed (data/production.ts); Calculator.jsx shows `errors.detail`
 const inProduction = () => badRequest({ errors: { detail: t('Комплект у виробництві: змінити його не можна.') } });
 
-const kitResponse = (record, status = 200) =>
+const kitResponse = (record: KitRecord, status = 200) =>
     HttpResponse.json({ order_product_id: record.id, kit_id: record.id, price: record.kit.price }, { status });
 
 export const calculatorHandlers = [
@@ -83,7 +114,8 @@ export const calculatorHandlers = [
         const templates = fabric ? kitTemplatesFor(fabric, q.get('kit_template_size_id')) : [];
         if (!templates.length) return HttpResponse.json({ detail: t('Комплект не знайдено.') }, { status: 404, statusText: 'Not Found' });
         return HttpResponse.json({
-            kit: templates.map((t) => serializeKitVariant(t, fabric, sourceId)),
+            // templates were found for this fabric
+            kit: templates.map((t) => serializeKitVariant(t, fabric!, sourceId)),
             kit_options: kitOptions(sourceId),
         });
     })),
@@ -108,8 +140,8 @@ export const calculatorHandlers = [
     http.get(`${API}/calculator/kit/components/type_templates/`, withAuth(() => HttpResponse.json(COMPONENT_TYPE_LIST))),
 
     http.post(`${API}/calculator/kit/split/`, withAuth(async ({ request }) => {
-        const body = await request.json();
-        let componentIds;
+        const body = await jsonBody<{ kit_id?: number | string; kit_template_id?: number | string; source_id?: number | string }>(request);
+        let componentIds: number[];
         if (isSet(body.kit_id)) {
             const record = findKitRecord(body.kit_id);
             if (!record) return notFound();
@@ -121,7 +153,8 @@ export const calculatorHandlers = [
         }
         // each component can be swapped for another size of the same component type
         return HttpResponse.json(componentIds.map((id) => {
-            const component = findComponentTemplate(id);
+            // a kit's components exist in the catalog seed
+            const component = findComponentTemplate(id)!;
             const variants = DEMO_COMPONENT_TEMPLATES.filter((c) => c.type_id === component.type_id && c.fabric_type_id === component.fabric_type_id);
             return {
                 id,
@@ -134,7 +167,7 @@ export const calculatorHandlers = [
     })),
 
     http.post(`${API}/calculator/kit/`, withAuth(async ({ request }) => {
-        const body = await request.json();
+        const body = await jsonBody<KitBody>(request);
         const order = findOrder(body.order_id);
         if (!order) return notFound();
         const fabric = findFabric(body.fabric_id);
@@ -143,7 +176,7 @@ export const calculatorHandlers = [
         }
 
         const templateComponents = body.template_components ?? [];
-        const kit = {
+        const kit: KitLine = {
             fabric_id: fabric.id,
             kit_template_id: templateComponents[0]?.kit_template_id ?? null,
             is_split: !!body.is_split,
@@ -160,11 +193,11 @@ export const calculatorHandlers = [
         if (!kit.components.length) return badRequest({ errors: { detail: t('Комплект порожній.') } });
 
         const { price, error } = computeKitPrice(kit, order.source_id);
-        if (error) return badRequest({ errors: { component_price: error } });
+        if (error !== undefined) return badRequest({ errors: { component_price: error } });
         kit.price = price;
 
         const items = loadOrderProducts();
-        const record = { id: nextId(items), order_id: order.id, created: nowIso(), warehouse_item: null, kit };
+        const record: KitRecord = { id: nextId(items), order_id: order.id, created: nowIso(), warehouse_item: null, kit };
         items.push(record);
         saveOrderProducts();
         return kitResponse(record, 201);
@@ -174,12 +207,12 @@ export const calculatorHandlers = [
         const record = findKitRecord(params.id);
         if (!record) return notFound();
         if (manufacturingOf(record.id)) return inProduction();
-        const body = await request.json();
+        const body = await jsonBody<KitBody>(request);
         const order = findOrder(record.order_id);
 
         // components keep what the form doesn't send (custom flag, comments) from the saved kit
         const previous = [...record.kit.components];
-        const takePrevious = (id) => {
+        const takePrevious = (id: unknown) => {
             const index = previous.findIndex((c) => c.component_template_id === Number(id));
             return index === -1 ? null : previous.splice(index, 1)[0];
         };
@@ -191,7 +224,7 @@ export const calculatorHandlers = [
             ...(body.additional_components ?? []).map((c) => toComponent(c, true)),
         ];
 
-        const kit = {
+        const kit: KitLine = {
             ...record.kit,
             fabric_id: isSet(body.new_fabric) ? Number(body.new_fabric) : record.kit.fabric_id,
             is_split: body.is_split ?? record.kit.is_split,
@@ -204,7 +237,7 @@ export const calculatorHandlers = [
             components,
         };
         const { price, error } = computeKitPrice(kit, order?.source_id ?? null);
-        if (error) return badRequest({ errors: { component_price: error } });
+        if (error !== undefined) return badRequest({ errors: { component_price: error } });
 
         record.kit = { ...kit, price };
         saveOrderProducts();

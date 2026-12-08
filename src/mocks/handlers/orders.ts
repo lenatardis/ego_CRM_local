@@ -1,11 +1,12 @@
 import { http, HttpResponse } from 'msw';
-import { API, withAuth, isSet, toBoolOrUndefined, notFound } from './utils';
+import { API, withAuth, isSet, toBoolOrUndefined, notFound, jsonBody } from './utils';
 import {
     addRecentView, byNewest, deleteBlocker, deleteOrderCascade, getRecentViewIds, loadOrders, makeOrder,
     nextPaymentId, nowIso, saveOrders, serializeOrder, serializeOrders,
 } from '../data/orders';
 import { copyOrderProducts } from '../data/orderProducts';
 import { activeSources, isActiveSource } from '../data/sources';
+import type { Order } from '../shared/types';
 
 // Response shapes follow src/api/ordersApi.js and the components using it:
 //   GET    orders/?page&manager&is_general&is_favourite -> { orders, total_pages } (Main.jsx)
@@ -19,7 +20,7 @@ import { activeSources, isActiveSource } from '../data/sources';
 
 const PAGE_SIZE = 26; // demo page size for lists without their own page_size (2026-11-11, at the user's request)
 
-const pageOf = (list, page) => {
+const pageOf = (list: Order[], page: string | null) => {
     const current = Math.max(1, Number(page) || 1);
     return {
         orders: list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
@@ -27,10 +28,10 @@ const pageOf = (list, page) => {
     };
 };
 
-const findOrder = (orders, id) => orders.find((o) => String(o.id) === String(id));
+const findOrder = (orders: Order[], id: unknown) => orders.find((o) => String(o.id) === String(id));
 
 // POST orders/ body keys -> stored fields (relations are sent as ids)
-const ORDER_FIELDS = {
+const ORDER_FIELDS: Record<string, keyof Order> = {
     manager: 'manager_id',
     customer: 'customer_id',
     source: 'source_id',
@@ -41,14 +42,20 @@ const ORDER_FIELDS = {
     comment: 'comment',
     status: 'status',
 };
-const ID_FIELDS = ['manager_id', 'customer_id', 'source_id', 'general_order_id'];
+const ID_FIELDS: (keyof Order)[] = ['manager_id', 'customer_id', 'source_id', 'general_order_id'];
+
+/** POST orders/ as the order form sends it: relations as ids, `id` when updating. */
+type OrderBody = Record<string, unknown> & { id?: number | string };
 
 /**
  * Stored field values from a request body, or { errors } as DRF would answer them. A source deleted in the ERP can't
  * be given to an order any more; an order that already has it keeps it (`current`: the order being updated).
  */
-const parseOrderBody = (body, orders, current = null) => {
-    const fields = {};
+const parseOrderBody = (
+    body: OrderBody, orders: Order[], current: Order | null | undefined = null,
+): { fields: Partial<Order>; errors?: undefined } | { fields?: undefined; errors: Record<string, string[]> } => {
+    // filled from the body key by key; each value is the one the original backend would have stored
+    const fields: Record<string, unknown> = {};
     Object.entries(ORDER_FIELDS).forEach(([key, field]) => {
         if (!(key in body)) return;
         const value = body[key];
@@ -61,7 +68,7 @@ const parseOrderBody = (body, orders, current = null) => {
         return { errors: { general_order: [`Invalid pk "${body.general_order}" - object does not exist.`] } };
     }
     if (fields.comment === '') fields.comment = null;
-    return { fields };
+    return { fields: fields as Partial<Order> };
 };
 
 export const orderHandlers = [
@@ -85,7 +92,7 @@ export const orderHandlers = [
     http.get(`${API}/orders/recent-views/`, withAuth(({ request, user }) => {
         const manager = new URL(request.url).searchParams.get('manager') || user.id;
         const orders = loadOrders();
-        const list = getRecentViewIds(manager).map((id) => findOrder(orders, id)).filter(Boolean);
+        const list = getRecentViewIds(manager).map((id) => findOrder(orders, id)).filter((o): o is Order => !!o);
         return HttpResponse.json({ orders: serializeOrders(list, orders), total_pages: 1, count: list.length });
     })),
 
@@ -99,7 +106,7 @@ export const orderHandlers = [
     http.get(`${API}/orders/source/`, withAuth(() => HttpResponse.json(activeSources()))),
 
     http.post(`${API}/orders/duplicate/`, withAuth(async ({ request, user }) => {
-        const { order_id } = await request.json();
+        const { order_id } = await jsonBody<{ order_id?: number | string }>(request);
         const orders = loadOrders();
         const original = findOrder(orders, order_id);
         if (!original) return notFound();
@@ -141,7 +148,7 @@ export const orderHandlers = [
     })),
 
     http.post(`${API}/orders/`, withAuth(async ({ request }) => {
-        const body = await request.json();
+        const body = await jsonBody<OrderBody>(request);
         const orders = loadOrders();
         const current = isSet(body.id) ? findOrder(orders, body.id) : null;
         const { fields, errors } = parseOrderBody(body, orders, current);
@@ -158,7 +165,8 @@ export const orderHandlers = [
         const order = makeOrder(orders, fields);
         // a suborder belongs to its general order's customer and source unless the body says otherwise
         if (!order.is_general && order.general_order_id) {
-            const general = findOrder(orders, order.general_order_id);
+            // checked by parseOrderBody
+            const general = findOrder(orders, order.general_order_id)!;
             order.customer_id ??= general.customer_id;
             order.source_id ??= general.source_id;
         }

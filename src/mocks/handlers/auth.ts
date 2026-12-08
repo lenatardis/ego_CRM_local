@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { API, withAuth, withLatency, notFound } from './utils';
+import { API, withAuth, withLatency, notFound, jsonBody } from './utils';
 import { findDemoUserByCredentials, findDemoUserById, makeDemoTokens, parseDemoToken } from '../data/demoUsers';
 
 // Response shapes follow what src/api/authApi.js and src/hooks/useUserAuth.js read:
@@ -9,7 +9,7 @@ import { findDemoUserByCredentials, findDemoUserById, makeDemoTokens, parseDemoT
 //   PATCH users/:id/            -> the updated user (Profile.jsx checks `id`); the demo keeps the password as is
 export const authHandlers = [
     http.post(`${API}/users/token/`, withLatency(async ({ request }) => {
-        const { username, password } = await request.json();
+        const { username, password } = await jsonBody<{ username?: string; password?: string }>(request);
         const user = findDemoUserByCredentials(username, password);
 
         if (!user) {
@@ -20,7 +20,7 @@ export const authHandlers = [
     })),
 
     http.post(`${API}/users/token/refresh/`, withLatency(async ({ request }) => {
-        const { refresh } = await request.json();
+        const { refresh } = await jsonBody<{ refresh?: string }>(request);
         const userId = parseDemoToken(refresh, 'refresh');
 
         if (!userId || !findDemoUserById(userId)) {

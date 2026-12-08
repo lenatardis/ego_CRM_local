@@ -7,11 +7,12 @@
 import { getSharedCollection } from '../db';
 import { SEED_PRODUCTION } from '../shared/seed';
 import { t } from '../../i18n';
+import type { ProductionRecord, ProductionStatus } from '../shared/types';
 
-const PRODUCTION_SEED = SEED_PRODUCTION.map(({ id, order_id, order_product_id, status }) => ({ id, order_id, order_product_id, status }));
+const PRODUCTION_SEED: ProductionRecord[] = SEED_PRODUCTION.map(({ id, order_id, order_product_id, status }) => ({ id, order_id, order_product_id, status }));
 
 // the ERP's labels for its manufacturing statuses (ego_ERP_local src/components/Order/Order.jsx ORDER_STATUS_LABELS)
-const STATUS_LABELS = {
+const STATUS_LABELS: Record<ProductionStatus, string> = {
     AWAITING_CUTTING: 'Очікує крійки',
     ON_CUT: 'На крійці',
     AWAITING_SEWING: 'Очікує пошиття',
@@ -22,10 +23,10 @@ const STATUS_LABELS = {
     DELIVERED: 'Доставлено',
 };
 
-export const loadProduction = () => getSharedCollection('production', PRODUCTION_SEED);
+export const loadProduction = (): ProductionRecord[] => getSharedCollection('production', PRODUCTION_SEED);
 
 /** A cart line's `manufacturing` field: { id, status } of its ERP manufacturing order, or null. */
-export const manufacturingOf = (orderProductId, production = loadProduction()) => {
+export const manufacturingOf = (orderProductId: number, production: ProductionRecord[] = loadProduction()): { id: number; status: string } | null => {
     const record = production.find((p) => p.order_product_id === orderProductId);
     return record ? { id: record.id, status: t(STATUS_LABELS[record.status] ?? record.status) } : null;
 };
