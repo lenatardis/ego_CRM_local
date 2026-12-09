@@ -44,9 +44,10 @@ const ClearIcon = () => (
 
 /**
  * Props: url (the function), app ('crm' | 'erp'), lang, role, t, runTool(name, args) → {result, links},
- * resolveLink(link) → route or null, navigate(route), suggestions [text], subtitle, storageKey, accent (CSS colour).
+ * resolveLink(link) → route or null, navigate(route), suggestions [text], subtitle, storageKey,
+ * style – CSS custom properties: --assistant-accent, --assistant-z, --assistant-phone-bottom.
  */
-const AssistantChat = ({ url, app, lang, role, t, runTool, resolveLink, navigate, suggestions = [], subtitle, storageKey, accent }) => {
+const AssistantChat = ({ url, app, lang, role, t, runTool, resolveLink, navigate, suggestions = [], subtitle, storageKey, style }) => {
     const uid = useId();
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState(() => readChat(storageKey));
@@ -117,7 +118,7 @@ const AssistantChat = ({ url, app, lang, role, t, runTool, resolveLink, navigate
     };
 
     return (
-        <div className={styles.assistant} style={accent ? { '--assistant-accent': accent } : undefined}>
+        <div className={styles.assistant} style={style}>
             {open && (
                 <section
                     id={`${uid}-panel`}

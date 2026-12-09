@@ -1,5 +1,6 @@
 // Demo build: the AI assistant's chat panel (shared by the ERP and the CRM, identical in both repos).
-// The app sets its accent with the --assistant-accent custom property (the wrapper passes it).
+// The app sets its accent with the --assistant-accent custom property, its layer with --assistant-z and the
+// phone button's distance from the bottom with --assistant-phone-bottom (the wrapper passes them).
 
 .assistant {
     --assistant-accent: #573971;
@@ -14,7 +15,7 @@
     position: fixed;
     right: 24px;
     bottom: 24px;
-    z-index: 8;
+    z-index: var(--assistant-z, 8);
     width: 56px;
     height: 56px;
     min-height: 0;
@@ -44,7 +45,7 @@
     position: fixed;
     right: 24px;
     bottom: 92px;
-    z-index: 8;
+    z-index: var(--assistant-z, 8);
     width: min(380px, calc(100vw - 48px));
     height: min(560px, calc(100dvh - 120px));
     display: flex;
@@ -314,11 +315,11 @@
     color: var(--assistant-muted);
 }
 
-// Phones and tablets: the button sits above the pages' fixed action bars; the open panel takes the screen.
+// Phones and tablets: the button can sit above an app's fixed action bars; the open panel takes the screen.
 @media (max-width: 1023px) {
     .toggle {
         right: 16px;
-        bottom: 92px;
+        bottom: var(--assistant-phone-bottom, 92px);
         width: 52px;
         height: 52px;
     }

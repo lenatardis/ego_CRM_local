@@ -33,7 +33,7 @@ const CrmAssistant = () => {
             subtitle={t('Замовлення, ціни, склад і як працює CRM')}
             suggestions={[t('Що із замовленням 4240?'), t('Скільки коштує полуторний сатин для Інстаграму?'), t('Як додати рахунок?')]}
             storageKey="ego-demo:crm:assistantChat"
-            accent="#573971"
+            style={{ '--assistant-accent': '#573971', '--assistant-z': 8, '--assistant-phone-bottom': '92px' }}
         />
     );
 };
