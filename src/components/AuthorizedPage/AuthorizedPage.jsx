@@ -14,6 +14,7 @@ import Storage from "./Storage/Storage";
 import { useAppSelector } from "../../hooks/redux";
 import { getIsNotFound } from "../../store/selectors";
 import Profile from "./Profile/Profile";
+import CrmAssistant from "../../assistant/CrmAssistant";
 
 const AuthorizedPage = () => {
     const { pathname } = useLocation();
@@ -39,6 +40,8 @@ const AuthorizedPage = () => {
                 <Route path={'/product/*'} element={<Fabric/>} />
             </Routes>
             {(!pathname.startsWith('/product/') && !isNotFound) && <MainMenu/>}
+            {/* Demo build: the AI assistant (src/assistant/), staff pages only */}
+            {!pathname.startsWith('/product/') && <CrmAssistant/>}
         </>
     )
 }
