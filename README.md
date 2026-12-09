@@ -1,25 +1,39 @@
-# Ego CRM - live demo
+# Ego CRM – order management for a bedding manufacturer
 
-CRM of Ego, a textile business: orders and suborders, customers, kit calculator, product cart with prices by order source, payment bills, Nova Poshta delivery and waybills, global search, and customer pages (order by link, online payment, receipt upload).
+A working CRM for taking customer orders: customers, bedding sets built in a price calculator, stock items, bills and online payment, Nova Poshta delivery – plus an AI assistant that answers from the demo's own data. The original backend was shut down; the app now runs entirely in the browser and shares its data with a companion ERP.
 
-- **CRM (this repo):** https://lenatardis.github.io/ego_CRM_local/
-- **ERP (linked app):** https://lenatardis.github.io/ego_ERP_local/ - repo [ego_ERP_local](https://github.com/lenatardis/ego_ERP_local)
+**[Open the live demo →](https://lenatardis.github.io/ego_CRM_local/)** · companion ERP: [live](https://lenatardis.github.io/ego_ERP_local/) · [repo](https://github.com/lenatardis/ego_ERP_local)
 
-Demo logins are shown on the sign-in page. All data is fictional. Ukrainian and English.
+Demo logins are on the sign-in page (pick a manager, the fields fill in). All data is fictional. Ukrainian and English, desktop and phone.
+
+![An order's Status page with the AI assistant: the set's production stage comes from the ERP](docs/screenshots/crm-assistant.jpg)
+
+## What you can try
+
+- **Take an order:** "Order +" → customer and source → add a bedding set in the calculator; the price comes from the source's price list.
+- **Get paid:** on Status set up bills and copy the customer's order link; as the customer, pay online or upload a transfer receipt (which the manager then confirms) – once the bills are paid, the order is Paid.
+- **Ship it:** create a Nova Poshta waybill (a snapshot of the real directory: 30 cities, 1668 branches) and print it.
+- **See the ERP at work:** order 4240 is being packed in the ERP – finish packaging there ("Go to ERP", log in as the packer) and it is Ready to ship here.
+- **Ask the assistant:** "What's going on with order 4240?", "How much is a single satin set for Instagram?", "Why can't I delete this order?"
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Order list](docs/screenshots/crm-orders.jpg) | ![Status page with bills, discount and waybill](docs/screenshots/crm-order-status.jpg) |
+| Orders: mine, all, recently viewed, favourites | Status: bills, discount, waybill, payment status |
+| ![Bedding set calculator](docs/screenshots/crm-calculator.jpg) | ![The cart on a phone](docs/screenshots/crm-phone.jpg) |
+| Calculator: fabric, size, variant, components and options | The same app on a phone |
 
 ## How it works
 
-The original backend was shut down, so the CRM was restored as a working demo whose backend runs inside the browser.
+- **Backend in the browser.** [Mock Service Worker](https://mswjs.io/) answers about 55 API endpoints with the business rules: order and payment statuses, discounts, delete guards, set pricing, delivery. The app still makes its ordinary API calls; the mock layer was added in TypeScript after the original server was gone.
+- **Two apps, one data layer.** The CRM and the [ERP](https://github.com/lenatardis/ego_ERP_local) share orders, customers, bills, sources, prices and production status on one origin: a receipt approved in the ERP marks the order paid here, a price changed there is charged by this calculator.
+- **AI assistant.** A chat on the staff pages answers questions about the visitor's own data and how the CRM works. Its lookups run in the browser against the same API, read only, so it sees every change; a small serverless function ([ego_assistant](https://github.com/lenatardis/ego_assistant)) holds the Gemini key, searches the help by meaning and enforces usage limits.
+- **Private sandbox per visitor.** Every visitor starts from the same seeded data, and every change stays in their own browser.
+- **No running costs.** GitHub Pages, deployed by GitHub Actions on every push; the assistant runs on the free tiers of Vercel, Neon and Gemini.
 
-- **Backend in the browser.** [Mock Service Worker (MSW)](https://mswjs.io/) answers about 55 API endpoints. The app code still makes ordinary API calls to its usual paths; a service worker answers them with the real business rules (order and payment statuses, discounts, delete guards, kit pricing, delivery).
-- **Two apps, one data layer.** The CRM and the ERP are served from one origin and share orders, customers, payment bills, sources, prices and production status through `localStorage`. A bill approved in the ERP marks the order paid here; a price changed in the ERP is charged by the CRM calculator.
-- **Consistent data.** A versioned store with a generation id: when the shared data is reset, each app drops the private records that pointed at it, so nothing refers to data that no longer exists.
-- **Seed generated from code.** Demo data comes from a seeded random generator, identical in both repos (`src/mocks/shared/`, checked by `npm run check:shared`), so every visitor starts from the same data. Nova Poshta uses a snapshot of the real directory (30 cities, 1668 branches).
-- **Built for real use.** The service worker is woken up again after Chrome stops it in an idle tab, and a new deploy is picked up on the next visit instead of a stale bundle.
-- **Private sandbox per visitor.** Every change stays in the visitor's own browser; nobody can break the demo for anyone else.
-- **No running costs.** Static hosting on GitHub Pages, deployed by GitHub Actions on every push to `master`.
-
-Stack: React 18, Create React App, Redux Toolkit, React Router, MSW, i18next.
+Stack: React 18, Create React App, Redux Toolkit, React Router, i18next; mock layer: MSW, TypeScript; assistant: Gemini via a Vercel Function.
 
 ## Run locally
 
@@ -27,8 +41,8 @@ Stack: React 18, Create React App, Redux Toolkit, React Router, MSW, i18next.
 npm install
 npm start                # http://localhost:3000/ego_CRM_local/
 CI=false npm run build
-npm run check:shared     # shared seed identical to the ERP repo (needs it next to this one)
+npm run check:shared     # files shared with the ERP repo are identical (needs it next to this one)
 npm run check:i18n       # missing English texts
 ```
 
-To see the CRM and the ERP share data locally, run both under one origin with `npm run same-origin` (see `scripts/same-origin.mjs`).
+Both apps on one origin, sharing data: `npm run same-origin` (see `scripts/same-origin.mjs`). The assistant shows only when the build has its address: put `REACT_APP_ASSISTANT_URL=http://localhost:3100/api/chat` in `.env.local` and run the function from `ego_assistant` (`npm run dev`).
