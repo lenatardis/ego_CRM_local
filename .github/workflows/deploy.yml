@@ -30,6 +30,8 @@ jobs:
         env:
           CI: false
           REACT_APP_BUILD_ID: ${{ github.sha }}
+          # the AI assistant function (ego_assistant on Vercel; a public address, not a secret)
+          REACT_APP_ASSISTANT_URL: https://egoassistant.vercel.app/api/chat
       - run: echo "{\"build\":\"${GITHUB_SHA}\"}" > build/version.json
       # SPA fallback: GitHub Pages serves 404.html for deep links like /<repo>/order_status/4154/
       - run: cp build/index.html build/404.html
