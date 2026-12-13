@@ -14,6 +14,7 @@ import { CopyToClipboard } from "react-copy-to-clipboard";
 import copyIcon from "../../../assets/icons/copy.svg";
 import Parser from "../../Common/Parser/Parser";
 import InputMask from "react-input-mask";
+import { PHONE_MASK, fixPhonePrefix } from "../../../utils/phoneMask";
 import { DELIVERY_PARSER_HINT } from "../../Common/Parser/parserHints";
 import { t } from '../../../i18n';
 
@@ -132,7 +133,8 @@ const DeliveryUKR = () => {
                             <div className="baseInputContainer">
                                 <span className="coloredLabel colored--phone"></span>
                                 <InputMask
-                                    mask="+38 (099) 999-99-99"
+                                    mask={PHONE_MASK}
+                                    beforeMaskedValueChange={fixPhonePrefix}
                                     value={values.phone}
                                     onChange={handleChange}
                                     onBlur={() => setFieldValue('phone', sanitizePhone(values.phone))}

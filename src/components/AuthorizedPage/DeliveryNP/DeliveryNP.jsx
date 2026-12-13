@@ -11,6 +11,7 @@ import copyIcon from "../../../assets/icons/copy.svg";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import Parser from "../../Common/Parser/Parser";
 import InputMask from "react-input-mask";
+import { PHONE_MASK, fixPhonePrefix } from "../../../utils/phoneMask";
 import { getAccessToken } from "../../../utils/authTokens";
 import { setDeliverNP, setDeliverNPTTN, updateDeliveryNPTTN } from "../../../api/novaPoshtaApi";
 import DateTimeField from "../../Common/DateTimeField/DateTimeField";
@@ -490,7 +491,8 @@ const DeliveryNP = ({ deliveryOrder, lastOrderId }) => {
                             <div className="baseInputContainer">
                                 <span className="coloredLabel colored--phone"></span>
                                 <InputMask
-                                    mask="+38 (099) 999-99-99"
+                                    mask={PHONE_MASK}
+                                    beforeMaskedValueChange={fixPhonePrefix}
                                     value={values.phone}
                                     onChange={handleChange}
                                     onFocus={(e) => setSaveData(e.target.value)}

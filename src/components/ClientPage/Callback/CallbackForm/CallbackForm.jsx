@@ -5,6 +5,7 @@ import {useAppDispatch} from "../../../../hooks/redux";
 import GlobalPopup from "../../../Common/GlobalPopup/GlobalPopup";
 import PopupCheckboxes from "../../../Common/PopupCheckboxes/PopupCheckboxes";
 import InputMask from "react-input-mask";
+import { PHONE_MASK, fixPhonePrefix } from "../../../../utils/phoneMask";
 import { getReason, setCallOrder } from "../../../../api/generalApi";
 import i18n, { t } from '../../../../i18n';
 
@@ -89,7 +90,8 @@ const CallbackForm = () => {
                 }}
             />
             <InputMask
-                mask="+38 (099) 999-99-99"
+                mask={PHONE_MASK}
+                beforeMaskedValueChange={fixPhonePrefix}
                 value={callbackData.phone}
                 onChange={(e) => setCallbackData(prevData => ({ ...prevData, phone: e.target.value }))}
             >
