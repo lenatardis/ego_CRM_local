@@ -6,7 +6,7 @@ import {BrowserRouter} from "react-router-dom"
 
 import {store} from './store/store';
 import './i18n';
-import {startMockBackend} from './mocks/browser';
+import {isStorageAvailable, showStorageNotice} from './mocks/shared/storageCheck';
 import {startVersionCheck} from './utils/versionCheck';
 
 if (process.env.NODE_ENV === "production") {
@@ -18,16 +18,24 @@ if (process.env.NODE_ENV === "production") {
 // Demo build: a tab running an outdated bundle reloads to the deployed one (src/utils/versionCheck.js)
 startVersionCheck();
 
-// Demo mode: the mock backend must be running before the app's first request (user check in App.jsx)
-startMockBackend()
-    .catch((error) => console.error('Mock backend failed to start:', error))
-    .then(() => {
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(
-            <BrowserRouter basename={process.env.PUBLIC_URL}>
-                <Provider store={store}>
-                    <App/>
-                </Provider>
-            </BrowserRouter>
-        );
-    });
+// Demo build: with site data blocked the demo can't keep its data (or run its mock worker) – show a notice
+// instead of a white screen (src/mocks/shared/storageCheck.ts)
+if (!isStorageAvailable()) {
+    showStorageNotice(document.getElementById('root'));
+} else {
+    // Demo mode: the mock backend must be running before the app's first request (user check in App.jsx)
+    // loaded only here: MSW itself reads localStorage as soon as it is imported
+    import('./mocks/browser')
+        .then(({startMockBackend}) => startMockBackend())
+        .catch((error) => console.error('Mock backend failed to start:', error))
+        .then(() => {
+            const root = ReactDOM.createRoot(document.getElementById('root'));
+            root.render(
+                <BrowserRouter basename={process.env.PUBLIC_URL}>
+                    <Provider store={store}>
+                        <App/>
+                    </Provider>
+                </BrowserRouter>
+            );
+        });
+}
