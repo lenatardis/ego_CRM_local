@@ -256,7 +256,7 @@ const en = {
     'Не можна обрахувати і зберегти комплект з нульовою ціною': 'A set with a zero price can\'t be calculated and saved',
     'Розформування комплекту': 'Split the set',
     'Розформувати комплект?': 'Split the set?',
-    'Після розформування кожен компонент рахується окремо, за власною ціною. У ціні готового комплекту частина витрат (пошиття, пакування, тканина) розподілена на весь набір, тому сума окремих компонентів зазвичай більша – ціна комплекту може зрости. Якщо по замовленню вже виставлено рахунки, їхню суму потім треба буде оновити на сторінці «Статус».':
+    'Після розформування кожен компонент рахується окремо, за власною ціною. У ціні готового комплекту частина витрат (пошиття, пакування, тканина) розподілена на весь набір, тому сума окремих компонентів зазвичай більша – ціна комплекту може зрости. Якщо по замовленню вже виставлено рахунки, їхню суму потім треба буде оновити на сторінці "Статус".':
         'After splitting, each component is priced on its own. A ready set spreads part of the costs (sewing, packaging, fabric) over the whole set, so the components together usually cost more – the set\'s price may go up. If the order already has bills, update their amounts on the "Status" page afterwards.',
     'Комплектуючі:': 'Components:',
     'Витрата тканини:': 'Fabric consumption:',
@@ -269,10 +269,10 @@ const en = {
     'Видалити компонент': 'Delete component',
     'Компонент можна видалити після розформування комплекту': 'The component can be deleted after the set is split',
     'Видалення компонента': 'Delete component',
-    'видалити компонент «{{name}}»?': 'delete the component "{{name}}"?',
+    'видалити компонент "{{name}}"?': 'delete the component "{{name}}"?',
     'Це компонент комплекту за шаблоном. Щоб видалити його, спершу розформуйте комплект –':
         'This component belongs to a template set. To delete it, split the set first –',
-    'кнопка «Розформувати комплект» над компонентами.': 'the "Split the set" button above the components.',
+    'кнопка "Розформувати комплект" над компонентами.': 'the "Split the set" button above the components.',
     'Пара тканин': 'Fabric pair',
     'Вибір тканини': 'Choose fabric',
     'Теги тканин:': 'Fabric tags:',
@@ -301,7 +301,7 @@ const en = {
     'Для оновлення ТТН необхідно заповнити всі обов\'язкові поля': 'To update the waybill, fill in all required fields',
     'Якщо бажаєте оновити ТТН, внесіть зміни хоча б в одному з полів':
         'To update the waybill, change at least one of the fields',
-    'Зміни збережено. Щоб вони потрапили в ТТН, натисніть «Оновити ТТН»':
+    'Зміни збережено. Щоб вони потрапили в ТТН, натисніть "Оновити ТТН"':
         'Changes saved. To put them on the waybill, click "Update waybill"',
     'Сума оголошеної вартості повинна бути більше 0. Додайте, будь ласка, товари':
         'The declared value must be greater than 0. Please add items',
@@ -483,7 +483,7 @@ const en = {
     'Способи оплати': 'Payment methods',
     'Увага!': 'Attention!',
     'Після успішної оплати в банківській системі': 'After a successful payment in the bank\'s system',
-    'обов’язково поверніться назад на сайт, натиснувши кнопку «Повернутися на сайт»':
+    'обов’язково поверніться назад на сайт, натиснувши кнопку "Повернутися на сайт"':
         'be sure to come back to the site with the "Return to the site" button',
     'Це необхідно для коректного підтвердження платежу та завершення оформлення замовлення.':
         'This is needed to confirm the payment and complete the order.',
@@ -565,11 +565,11 @@ const en = {
         'Bedding sets being made in the ERP show their production stage here.',
     'Менеджер веде замовлення клієнта: товари, доставку й оплату.':
         "A manager handles a customer's order: products, delivery and payment.",
-    'Спробуйте: створіть замовлення кнопкою «Замовлення +» і додайте в нього комплект – калькулятор порахує ціну.':
+    'Спробуйте: створіть замовлення кнопкою "Замовлення +" і додайте в нього комплект – калькулятор порахує ціну.':
         'Try: create an order with "Order +" and add a bedding set to it – the calculator works out the price.',
     'Замовлення клієнтів: ваші, усі, нещодавно переглянуті й обрані.':
         'Customer orders: yours, all, recently viewed and favourites.',
-    '«Замовлення +» – нове замовлення; далі його товари, доставка й оплата – на сторінках «Товари», «Доставка» і «Статус».':
+    '"Замовлення +" – нове замовлення; далі його товари, доставка й оплата – на сторінках "Товари", "Доставка" і "Статус".':
         '"Order +" – a new order; its products, delivery and payment are then on the "Products", "Delivery" and "Status" pages.',
     'Пошук знаходить замовлення за клієнтом, телефоном, тканиною чи товаром.':
         'Search finds orders by customer, phone, fabric or product.',
@@ -577,13 +577,13 @@ const en = {
         'Payment and production of these orders are handled in the ERP – their status updates here.',
     'Замовлення: клієнт, джерело, терміновість і коментар.':
         'Order: customer, source, urgency and comment.',
-    '«Парсер» заповнює дані клієнта з уставленого тексту повідомлення.':
+    '"Парсер" заповнює дані клієнта з уставленого тексту повідомлення.':
         "\"Parser\" fills in the customer's details from a pasted message.",
     'Джерело визначає, за яким прайслистом рахуються товари замовлення.':
         "The source decides which price list the order's products are priced from.",
     'Товари замовлення: комплекти постільної білизни й товари зі складу.':
         "The order's products: bedding sets and stock items.",
-    '«Додати комплект» відкриває калькулятор, «Додати товар зі складу» – готову продукцію.':
+    '"Додати комплект" відкриває калькулятор, "Додати товар зі складу" – готову продукцію.':
         '"Add a bedding set" opens the calculator, "Add a stock item" – finished goods.',
     'Калькулятор комплекту: тканина, розмір, варіація й опції – ціна рахується одразу.':
         'Bedding set calculator: fabric, size, variant and options – the price is worked out at once.',
@@ -591,21 +591,21 @@ const en = {
         "Prices come from the order source's price list, set in the ERP.",
     'Комплект можна розбити на компоненти й додати до нього нові.':
         'A set can be split into components, and new ones added to it.',
-    'Збережений комплект з’являється на сторінці «Товари».':
+    'Збережений комплект з’являється на сторінці "Товари".':
         'A saved set appears on the "Products" page.',
     'Доставка Новою поштою: отримувач, місто, відділення й посилка.':
         'Nova Poshta delivery: recipient, city, branch and parcel.',
-    '«Парсер» заповнює дані отримувача з уставленого тексту.':
+    '"Парсер" заповнює дані отримувача з уставленого тексту.':
         "\"Parser\" fills in the recipient's details from pasted text.",
-    '«Створити ТТН» – накладна для замовлення; роздрукувати її можна на сторінці «Статус».':
+    '"Створити ТТН" – накладна для замовлення; роздрукувати її можна на сторінці "Статус".':
         '"Create waybill" – a waybill for the order; it can be printed on the "Status" page.',
     'Статус замовлення й оплата: рахунки, квитанції клієнта, ТТН.':
         'Order status and payment: bills, customer receipts, waybill.',
-    '«Новий рахунок» можна додати, коли замовлення «В обробці».':
+    '"Новий рахунок" можна додати, коли замовлення "В обробці".':
         'A "New bill" can be added while the order is "Processing".',
-    '«Посилання на замовлення» – сторінка для клієнта: там він бачить замовлення, оплачує його й надсилає квитанцію.':
+    '"Посилання на замовлення" – сторінка для клієнта: там він бачить замовлення, оплачує його й надсилає квитанцію.':
         '"Order link" – a page for the customer: there they see the order, pay for it and send a receipt.',
-    'Рахунки одразу видно в ERP: бухгалтер підтверджує оплату в «CRM платежі».':
+    'Рахунки одразу видно в ERP: бухгалтер підтверджує оплату в "CRM платежі".':
         'Bills show up in the ERP at once: the accountant approves the payment on "CRM payments".',
     'Тканини: фото, склад і залишки.':
         'Fabrics: photos, composition and stock.',
@@ -655,14 +655,14 @@ const en = {
     'Підзамовлення: {{line}}': 'Suborder: {{line}}',
     'Замовлення оплачено: товари, дані клієнта і рахунки не редагуються.':
         'The order is paid: its products, customer details and bills can\'t be edited.',
-    'Поки статус оплати «Очікує оплати», товари, дані клієнта і рахунки не редагуються – щоб змінити, переведіть його в «В обробці» на сторінці «Статус».':
+    'Поки статус оплати "Очікує оплати", товари, дані клієнта і рахунки не редагуються – щоб змінити, переведіть його в "В обробці" на сторінці "Статус".':
         'While the payment status is "Awaiting payment", the products, customer details and bills can\'t be edited – to change them, switch it to "Processing" on the Status page.',
     'Ціни для джерела {{source}}, тканина {{type}}:': 'Prices for the source {{source}}, fabric {{type}}:',
     'Стандартні ціни (без джерела), тканина {{type}}:': 'Standard prices (no source), fabric {{type}}:',
     'Тканин цього типу немає.': 'There are no fabrics of this type.',
     '{{size}}: комплектів немає': '{{size}}: no kits',
     'без ціни': 'no price',
-    'Опції та додаткові компоненти рахуються окремо; знижка – на сторінці «Статус».':
+    'Опції та додаткові компоненти рахуються окремо; знижка – на сторінці "Статус".':
         'Options and extra components are priced separately; a discount is set on the Status page.',
     '{{size}}: {{quantity}} шт, {{price}}': '{{size}}: {{quantity}} pcs, {{price}}',
     'немає в наявності': 'out of stock',

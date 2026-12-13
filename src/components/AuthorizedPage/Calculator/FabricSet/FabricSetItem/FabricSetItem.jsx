@@ -432,7 +432,7 @@ const FabricSetItem = ({
             {binPopup === "confirm" && (
                 <ConfirmPopup
                     title={t('Видалення компонента')}
-                    text={<>{t('Ви впевнені, що бажаєте')}<br />{t('видалити компонент «{{name}}»?', {name})}</>}
+                    text={<>{t('Ви впевнені, що бажаєте')}<br />{t('видалити компонент "{{name}}"?', {name})}</>}
                     onConfirm={() => { setBinPopup(null); handleDeleteComponent(item?.id); }}
                     onCancel={() => { setBinPopup(null); setContainerPosition(2); }}
                 />
@@ -443,7 +443,7 @@ const FabricSetItem = ({
                     {...(isDesktop ? { centeredPopup: true } : {})}>
                     <p className={`infoNote ${styles.binLockedNote}`}>
                         {t('Це компонент комплекту за шаблоном. Щоб видалити його, спершу розформуйте комплект –')}
-                        {' '}{t('кнопка «Розформувати комплект» над компонентами.')}
+                        {' '}{t('кнопка "Розформувати комплект" над компонентами.')}
                     </p>
                 </GlobalPopup>
             )}

@@ -177,7 +177,7 @@ const getOrder = async ({ number }) => {
     if (p?.status === 'PAID') {
         lines.push(t('Замовлення оплачено: товари, дані клієнта і рахунки не редагуються.'));
     } else if (p?.status === 'PAY_WAIT') {
-        lines.push(t('Поки статус оплати «Очікує оплати», товари, дані клієнта і рахунки не редагуються – щоб змінити, переведіть його в «В обробці» на сторінці «Статус».'));
+        lines.push(t('Поки статус оплати "Очікує оплати", товари, дані клієнта і рахунки не редагуються – щоб змінити, переведіть його в "В обробці" на сторінці "Статус".'));
     }
     // the mock's delete guard (deleteBlocker): a paid bill or production (suborders are checked there too)
     const blockers = [
@@ -248,7 +248,7 @@ const kitPrices = async ({ fabric_type: fabricType, size, source }) => {
         }
         lines.push(`${s.name}: ${kits.map((k) => `${text(k.name)} – ${Number(k.price) > 0 ? money(k.price) : t('без ціни')}`).join('; ')}`);
     }
-    lines.push(t('Опції та додаткові компоненти рахуються окремо; знижка – на сторінці «Статус».'));
+    lines.push(t('Опції та додаткові компоненти рахуються окремо; знижка – на сторінці "Статус".'));
     return { result: { lines: capped(lines) } };
 };
 
