@@ -35,7 +35,11 @@ const FabricOptions = ({options, selectedOptionIds, setSelectedOptionIds, openFa
                                 <img src={imgPlaceholder} alt=""/>
                             )}
                         </div>
-                        <p>{`${item.name} (${item.price} ${t('грн')})`}</p>
+                        {/* demo build: the price on its own line (one line with the name made the options unevenly spaced) */}
+                        <p>
+                            {item.name}
+                            <span className={styles.options__price}>{`${item.price} ${t('грн')}`}</span>
+                        </p>
                         <input
                             type="checkbox"
                             checked={selectedOptionIds.includes(item.id)}

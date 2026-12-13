@@ -6,7 +6,9 @@
 
   &__row {
     display: flex;
+    flex-wrap: wrap;
     column-gap: 20px;
+    row-gap: 12px;
     // demo build: top-aligned (centred, an option with a shorter caption sat lower than its neighbours)
     align-items: flex-start;
   }
@@ -34,6 +36,8 @@
     flex-direction: column;
     row-gap: 5px;
     align-items: center;
+    // demo build: every option the same width, so the icons are evenly spaced whatever the name's length
+    width: 96px;
 
     input[type="checkbox"] {
       display: none;
@@ -50,7 +54,13 @@
       line-height: 16px;
       color: #201827;
       font-weight: 500;
+      text-align: center;
     }
+  }
+
+  &__price {
+    display: block;
+    font-weight: 400;
   }
 
   &__placeholder {
