@@ -561,8 +561,8 @@ const en = {
     // ---- visitor guide: login hint and ideas (ClientPage/Auth), page guides (Common/PageGuide); demo build
     'Що можна спробувати':
         'What to try',
-    'Комплекти, які шиють в ERP, показують тут етап виробництва.':
-        'Bedding sets being made in the ERP show their production stage here.',
+    'Якщо комплект уже у виробництві в ERP, розгорніть його рядок – там номер виробничого замовлення та етап (крій, пошиття, пакування), наприклад у замовленні 4240.':
+        'If a set is already in production in the ERP, open its row: it shows the production order number and stage (cutting, sewing, packing), e.g. in order 4240.',
     'Менеджер веде замовлення клієнта: товари, доставку й оплату.':
         "A manager handles a customer's order: products, delivery and payment.",
     'Спробуйте: створіть замовлення кнопкою "Замовлення +" і додайте в нього комплект – калькулятор порахує ціну.':
@@ -577,7 +577,7 @@ const en = {
         'Payment and production of these orders are handled in the ERP – their status updates here.',
     'Замовлення: клієнт, джерело, терміновість і коментар.':
         'Order: customer, source, urgency and comment.',
-    '"Парсер" заповнює дані клієнта з уставленого тексту повідомлення.':
+    '"Парсер" заповнює дані клієнта з вставленого тексту повідомлення.':
         "\"Parser\" fills in the customer's details from a pasted message.",
     'Джерело визначає, за яким прайслистом рахуються товари замовлення.':
         "The source decides which price list the order's products are priced from.",
@@ -595,7 +595,7 @@ const en = {
         'A saved set appears on the "Products" page.',
     'Доставка Новою поштою: отримувач, місто, відділення й посилка.':
         'Nova Poshta delivery: recipient, city, branch and parcel.',
-    '"Парсер" заповнює дані отримувача з уставленого тексту.':
+    '"Парсер" заповнює дані отримувача з вставленого тексту.':
         "\"Parser\" fills in the recipient's details from pasted text.",
     '"Створити ТТН" – накладна для замовлення; роздрукувати її можна на сторінці "Статус".':
         '"Create waybill" – a waybill for the order; it can be printed on the "Status" page.',
