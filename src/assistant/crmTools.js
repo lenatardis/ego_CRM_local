@@ -248,6 +248,8 @@ const kitPrices = async ({ fabric_type: fabricType, size, source }) => {
         }
         lines.push(`${s.name}: ${kits.map((k) => `${text(k.name)} – ${Number(k.price) > 0 ? money(k.price) : t('без ціни')}`).join('; ')}`);
     }
+    // the model once read 5x7 / 7x7 as "density and number of pillowcases": say what they are
+    if (lines.some((line) => /[57]\s*[x×]\s*7/.test(line))) lines.push(t('5x7 і 7x7 у назві комплекту – розмір наволочок у ньому (Наволочка 5x7 або 7x7).'));
     lines.push(t('Опції та додаткові компоненти рахуються окремо; знижка – на сторінці "Статус".'));
     return { result: { lines: capped(lines) } };
 };

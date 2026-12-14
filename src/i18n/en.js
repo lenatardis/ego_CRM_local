@@ -662,6 +662,8 @@ const en = {
     'Тканин цього типу немає.': 'There are no fabrics of this type.',
     '{{size}}: комплектів немає': '{{size}}: no kits',
     'без ціни': 'no price',
+    '5x7 і 7x7 у назві комплекту – розмір наволочок у ньому (Наволочка 5x7 або 7x7).':
+        '5x7 and 7x7 in a kit name are its pillowcase size (Pillowcase 5x7 or 7x7).',
     'Опції та додаткові компоненти рахуються окремо; знижка – на сторінці "Статус".':
         'Options and extra components are priced separately; a discount is set on the Status page.',
     '{{size}}: {{quantity}} шт, {{price}}': '{{size}}: {{quantity}} pcs, {{price}}',
