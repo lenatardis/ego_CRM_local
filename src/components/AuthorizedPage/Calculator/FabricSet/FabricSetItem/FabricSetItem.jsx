@@ -242,6 +242,9 @@ const FabricSetItem = ({
     // then explains that instead of being a dead, faded button; a deletable component asks first.
     const canDelete = isKitSplitted || !("is_custom" in item) || !!item?.is_custom;
     const [binPopup, setBinPopup] = useState(null); // 'locked' | 'confirm'
+    // a saved kit loses the component on the server at once, its price follows on save; a new kit (or a part just
+    // added to it) changes only on the page – the delete confirmation says so (demo build)
+    const isDeletedAtOnce = !!isEdit && (!isCustom || !!item?.is_main);
 
     const handleDeleteComponent = (itemId) => {
         setContainerPosition(2);
@@ -433,6 +436,7 @@ const FabricSetItem = ({
                 <ConfirmPopup
                     title={t('Видалення компонента')}
                     text={<>{t('Ви впевнені, що бажаєте')}<br />{t('видалити компонент "{{name}}"?', {name})}</>}
+                    note={isDeletedAtOnce ? t('Компонент буде видалено з комплекту одразу, навіть якщо ви не збережете інші зміни. Після цього натисніть "Обрахувати і Зберегти", щоб оновити ціну комплекту.') : undefined}
                     onConfirm={() => { setBinPopup(null); handleDeleteComponent(item?.id); }}
                     onCancel={() => { setBinPopup(null); setContainerPosition(2); }}
                 />

@@ -73,13 +73,16 @@ const FabricSet = ({
                 const accessToken = getAccessToken();
                 removeKitComponent(accessToken, kitId, itemId).then(result => {
                     if (result && result.kit && result.kit.length > 0) {
-                        setComponents(prevComponents => ({ ...prevComponents, components: result.kit[0].components }));
-
-                        const newTemplateComponents = (form?.template_components || []).filter(
-                            (item) => item.component_template_id !== itemId
-                        );
-
-                        setForm(prevForm => ({ ...prevForm, template_components: newTemplateComponents }));
+                        // Demo build (2026-12-16): only the clicked component goes, by its position as in a new kit –
+                        // by template id both of two identical pillowcases were left out of the save
+                        setComponents(prevComponents => ({
+                            ...prevComponents,
+                            components: (prevComponents?.components || []).filter((_, index) => index !== idx)
+                        }));
+                        setForm(prevForm => ({
+                            ...prevForm,
+                            template_components: (prevForm?.template_components || []).filter((_, index) => index !== idx)
+                        }));
                         setComponentSizes(prevSizes => prevSizes.filter((_, index) => index !== idx));
                     } else {
                         console.log(result);

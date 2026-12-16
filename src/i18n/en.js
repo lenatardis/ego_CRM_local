@@ -270,6 +270,8 @@ const en = {
     'Компонент можна видалити після розформування комплекту': 'The component can be deleted after the set is split',
     'Видалення компонента': 'Delete component',
     'видалити компонент "{{name}}"?': 'delete the component "{{name}}"?',
+    'Компонент буде видалено з комплекту одразу, навіть якщо ви не збережете інші зміни. Після цього натисніть "Обрахувати і Зберегти", щоб оновити ціну комплекту.':
+        'The component is removed from the set at once, even if you don\'t save your other changes. Then press "Calculate and save" to update the set price.',
     'Це компонент комплекту за шаблоном. Щоб видалити його, спершу розформуйте комплект –':
         'This component belongs to a template set. To delete it, split the set first –',
     'кнопка "Розформувати комплект" над компонентами.': 'the "Split the set" button above the components.',
